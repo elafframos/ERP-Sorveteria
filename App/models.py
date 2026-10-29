@@ -39,7 +39,7 @@ class Venda(models.Model):
         return f"{self.quantidade_vendida}x {self.produto.nome} - {self.metodo}"
     
     def save(self, *args, **kwargs):
-        # Apenas subtrai, sem medo, porque o produto já saiu do freezer
+        # Apenas subtrai
         produto = self.produto
         produto.quantidade -= self.quantidade_vendida
         produto.save()
