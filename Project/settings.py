@@ -45,7 +45,7 @@ ALLOWED_HOSTS = [
 CSRF_TRUSTED_ORIGINS = [
     'https://erp-sorveteria-production.up.railway.app',
     'https://*.up.railway.app',
-    "https://sorvesystem-frontend.vercel.app",git add .
+    "https://sorvesystem-frontend.vercel.app", 
     "erp-sorveteria.onrender.com",
     
 ]
