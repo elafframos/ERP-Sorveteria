@@ -36,10 +36,18 @@ SECRET_KEY = os.getenv('SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG') == 'True'
 
-ALLOWED_HOSTS = ['erp-sorveteria-production.up.railway.app', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = [
+    "erp-sorveteria.onrender.com",
+    ".onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
 CSRF_TRUSTED_ORIGINS = [
     'https://erp-sorveteria-production.up.railway.app',
-    'https://*.up.railway.app'  
+    'https://*.up.railway.app',
+    "https://sorvesystem-frontend.vercel.app",git add .
+    "erp-sorveteria.onrender.com",
+    
 ]
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
