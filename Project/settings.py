@@ -42,13 +42,7 @@ ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
 ]
-CSRF_TRUSTED_ORIGINS = [
-    'https://erp-sorveteria-production.up.railway.app',
-    'https://*.up.railway.app',
-    "https://sorvesystem-frontend.vercel.app", 
-    "erp-sorveteria.onrender.com",
-    
-]
+
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 CORS_ALLOWED_ORIGINS = [
@@ -166,11 +160,6 @@ USE_I18N = True
 
 USE_TZ = True
 
-# Permite que o cookie de sessão seja enviado em requisições cross-site (React -> Django)
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
-
-# Se você estiver testando apenas em HTTP (sem HTTPS), adicione isto:
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 CSRF_COOKIE_HTTPONLY = False 
@@ -195,7 +184,11 @@ REST_FRAMEWORK = {
     ],
 }
 
-CORS_ALLOW_ALL_ORIGINS = True 
+CORS_ALLOW_ALL_ORIGINS = [
+    "http://localhost:5173", "http://127.0.0.1:5173",
+    "https://sorvesystem-frontend.vercel.app",
+    ]
+
 CORS_ALLOW_CREDENTIALS = True 
 
 # 2. Configurações de Cookie (Crucial para navegadores modernos)
@@ -205,4 +198,7 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_HTTPONLY = True
 CSRF_STORE_SESSIONS = True
 
-CSRF_TRUSTED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:5173", "http://127.0.0.1:5173",
+    "https://sorvesystem-frontend.vercel.app", 
+    "https://erp-sorveteria.onrender.com",]
