@@ -1,0 +1,11 @@
+#o arquivo com os segredos;
+.gitignore
+
+#a pasta do ambiente virtual;
+venv
+
+#o banco local;
+db.sqlite3
+
+#o cache do Python e os arquivos .pyc, em qualquer pasta.
+manage.py

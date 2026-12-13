@@ -45,12 +45,6 @@ ALLOWED_HOSTS = [
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://sorvesystem-frontend.vercel.app",
-]
-
 CORS_ALLOW_HEADERS = [
     "accept",
     "accept-encoding",
@@ -160,8 +154,8 @@ USE_I18N = True
 
 USE_TZ = True
 
-SESSION_COOKIE_SECURE = False
-CSRF_COOKIE_SECURE = False
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = False 
 
 # Importante para o React conseguir ler o Token de segurança se necessário
@@ -184,7 +178,7 @@ REST_FRAMEWORK = {
     ],
 }
 
-CORS_ALLOW_ALL_ORIGINS = [
+CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173", "http://127.0.0.1:5173",
     "https://sorvesystem-frontend.vercel.app",
     ]
