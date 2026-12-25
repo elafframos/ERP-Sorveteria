@@ -103,7 +103,7 @@ if os.getenv("DATABASE_URL"):
             ssl_require=not DEBUG,
         )
     }
-elif DEBUG:
+elif DEBUG or RUNNING_COLLECTSTATIC:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
