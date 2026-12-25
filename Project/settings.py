@@ -12,14 +12,15 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
-import sys
 import dj_database_url
 from dotenv import load_dotenv
-from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+from django.core.exceptions import ImproperlyConfigured
+import sys
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 RUNNING_COLLECTSTATIC = len(sys.argv) > 1 and sys.argv[1] == 'collectstatic'
@@ -149,6 +150,7 @@ REST_FRAMEWORK = {
         'anon': '60/minute',
         'user': '300/minute',
         'login': '5/minute',
+        'ia': '20/minute',
     },
 }
 

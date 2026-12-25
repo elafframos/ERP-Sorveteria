@@ -4,6 +4,7 @@ from .views import (
     ProdutoViewSet,
     VendaViewSet,
     OperadoresViewSet,
+    assistente_ia,
     listar_operadores,
     login_operador,
     logout_operador,
@@ -18,5 +19,6 @@ urlpatterns = [
     path('login/', login_operador, name='login_operador'),
     path('logout/', logout_operador, name='logout_operador'),
     path('operadores-lista/', listar_operadores, name='listar_operadores'),
+    path('assistente/', assistente_ia, name='assistente_ia'),
     path('', include(router.urls)),
 ]

@@ -7,6 +7,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
+from .assistente import responder_pergunta_ia
 from .models import Produto, Venda
 from .serializer import ProdutoSerializer, UserSerializer, VendaSerializer
 
@@ -125,3 +126,26 @@ def logout_operador(request):
     Token.objects.filter(user=request.user).delete()
     logout(request)
     return Response({"mensagem": "Logout realizado com sucesso!"}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+@throttle_classes([ScopedRateThrottle])
+def assistente_ia(request):
+    pergunta = request.data.get('pergunta')
+    if not isinstance(pergunta, str) or not pergunta.strip():
+        return Response(
+            {"erro": "Envie uma pergunta válida."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if len(pergunta) > 500:
+        return Response(
+            {"erro": "A pergunta deve ter no máximo 500 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    resultado = responder_pergunta_ia(pergunta.strip())
+    return Response(resultado, status=status.HTTP_200_OK)
+
+
+assistente_ia.throttle_scope = 'ia'
