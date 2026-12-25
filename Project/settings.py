@@ -19,15 +19,23 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('SECRET_KEY') or 'django-insecure-build-only-fallback'
+from django.core.exceptions import ImproperlyConfigured
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-dev-only-key'
+    else:
+        raise ImproperlyConfigured('A variável de ambiente SECRET_KEY deve ser definida em produção.')
+
 ALLOWED_HOSTS = [
     "erp-sorveteria.onrender.com",
-    "localhost",
-    "127.0.0.1",
 ]
+if DEBUG:
+    ALLOWED_HOSTS.extend(["localhost", "127.0.0.1"])
+
 extra_hosts = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
 ALLOWED_HOSTS.extend(extra_hosts)
 
@@ -86,13 +94,15 @@ if os.getenv("DATABASE_URL"):
             ssl_require=not DEBUG,
         )
     }
-else:
+elif DEBUG:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
         }
     }
+else:
+    raise ImproperlyConfigured('A variável de ambiente DATABASE_URL deve ser definida em produção.')
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -129,14 +139,27 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '60/minute',
+        'user': '300/minute',
+        'login': '5/minute',
+    },
 }
 
 # CORS & CSRF
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
     "https://sorvesystem-frontend.vercel.app",
 ]
+if DEBUG:
+    CORS_ALLOWED_ORIGINS.extend([
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ])
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
     "accept",
@@ -152,11 +175,14 @@ CORS_ALLOW_HEADERS = [
 CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
 
 CSRF_TRUSTED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
     "https://sorvesystem-frontend.vercel.app",
     "https://erp-sorveteria.onrender.com",
 ]
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS.extend([
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ])
 
 # Cookies & Sessão (alinhado ao proxy same-origin na Vercel em produção)
 SESSION_COOKIE_HTTPONLY = True
@@ -168,6 +194,7 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 
 # Endurecimento adicional em produção
 if not DEBUG:
+    SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True

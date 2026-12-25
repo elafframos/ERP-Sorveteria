@@ -1,19 +1,33 @@
-from rest_framework import viewsets, status, permissions
-from rest_framework.response import Response
-from rest_framework.decorators import api_view, permission_classes
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
+from django.db import transaction
+from django.views.decorators.csrf import ensure_csrf_cookie
+from rest_framework import permissions, status, viewsets
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from .models import Produto, Venda
-from .serializer import ProdutoSerializer, VendaSerializer, UserSerializer
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import ensure_csrf_cookie, csrf_exempt
-from rest_framework import permissions
+from .serializer import ProdutoSerializer, UserSerializer, VendaSerializer
+
+MAX_BATCH_SIZE = 100
+
 
 class IsAdminOrReadOnly(permissions.BasePermission):
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
-            return request.user and request.user.is_authenticated
-        return request.user and request.user.is_staff
+            return bool(request.user and request.user.is_authenticated)
+        return bool(request.user and request.user.is_staff)
+
+
+class IsAuthenticatedCreateReadOrAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.method in (*permissions.SAFE_METHODS, 'POST'):
+            return True
+        return bool(request.user.is_staff)
+
 
 class ProdutoViewSet(viewsets.ModelViewSet):
     queryset = Produto.objects.all()
@@ -21,44 +35,66 @@ class ProdutoViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data, many=isinstance(request.data, list)) 
-        if serializer.is_valid(): # Se o serialier for valido
-            serializer.save() # Salvar
-            return Response(serializer.data, status=status.HTTP_201_CREATED) # Caso se der certo
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST) # Caso se der erro 
+        is_many = isinstance(request.data, list)
+        if is_many and len(request.data) > MAX_BATCH_SIZE:
+            return Response(
+                {"erro": f"Limite máximo de {MAX_BATCH_SIZE} itens por requisição excedido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = self.get_serializer(data=request.data, many=is_many)
+        if serializer.is_valid():
+            with transaction.atomic():
+                serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 class VendaViewSet(viewsets.ModelViewSet):
     queryset = Venda.objects.select_related('produto').order_by('-data_venda')
     serializer_class = VendaSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAuthenticatedCreateReadOrAdmin]
 
     def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(
-            data=request.data,
-            many=isinstance(request.data, list),
-        )
+        is_many = isinstance(request.data, list)
+        if is_many and len(request.data) > MAX_BATCH_SIZE:
+            return Response(
+                {"erro": f"Limite máximo de {MAX_BATCH_SIZE} itens por requisição excedido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = self.get_serializer(data=request.data, many=is_many)
         if serializer.is_valid():
-            serializer.save()
+            with transaction.atomic():
+                serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
 class OperadoresViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = User.objects.all()
-    serializer_class = UserSerializer 
-    permission_classes = [permissions.AllowAny]
+    serializer_class = UserSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
 
 @api_view(['GET'])
-@permission_classes([permissions.AllowAny])
+@permission_classes([permissions.IsAuthenticated])
 def listar_operadores(request):
     usuarios = User.objects.all().values('id', 'username')
     return Response(usuarios)
 
+
 @api_view(['POST'])
 @ensure_csrf_cookie
 @permission_classes([permissions.AllowAny])
+@throttle_classes([ScopedRateThrottle])
 def login_operador(request):
     username = request.data.get('username')
     password = request.data.get('password')
+
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+        return Response(
+            {"erro": "Usuário e senha são obrigatórios."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
 
     user = authenticate(username=username, password=password)
 
@@ -78,8 +114,14 @@ def login_operador(request):
         {"erro": "Senha incorreta ou usuário inválido"},
         status=status.HTTP_401_UNAUTHORIZED,
     )
-    
+
+
+login_operador.throttle_scope = 'login'
+
+
 @api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
 def logout_operador(request):
-    logout(request) # Remove a sessão do banco de dados e limpa o cookie
+    Token.objects.filter(user=request.user).delete()
+    logout(request)
     return Response({"mensagem": "Logout realizado com sucesso!"}, status=status.HTTP_200_OK)
