@@ -12,22 +12,14 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 import dj_database_url
 from dotenv import load_dotenv
-import sys
-
-SECRET_KEY = os.getenv('SECRET_KEY')
-if not SECRET_KEY:
-    if DEBUG or RUNNING_COLLECTSTATIC:
-        SECRET_KEY = 'django-insecure-build-or-dev-only-key'
-    else:
-        raise ImproperlyConfigured('A variável de ambiente SECRET_KEY deve ser definida em produção.')
+from django.core.exceptions import ImproperlyConfigured
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-from django.core.exceptions import ImproperlyConfigured
 
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 RUNNING_COLLECTSTATIC = len(sys.argv) > 1 and sys.argv[1] == 'collectstatic'
